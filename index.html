@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iOS / Android 主畫面獨立 App (PWA Standalone) 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Converter">
+    <meta name="theme-color" content="#050507">
+    <link id="appleTouchIcon" rel="apple-touch-icon">
+    <link id="appFavicon" rel="icon" type="image/png">
+    <link id="appManifest" rel="manifest">
+    <title>Converter</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        oled: {
+                            bg: '#050507',       /* 極深純黑外層背景 */
+                            surface: '#0B0D12',  /* 主容器底色 */
+                            card: '#12161F',     /* 卡片底色 */
+                            elevated: '#191F2C', /* 互動按鈕與懸浮層 */
+                            border: '#1E2430',   /* 細微深色邊框 */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* 消除手機雙擊縮放延遲，確保所有按鈕一按即觸發 */
+        button, input, label {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: -webkit-fill-available;
+            overflow: hidden;
+            overscroll-behavior: none;
+            margin: 0;
+            padding: 0;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .key-btn {
+            height: clamp(44px, 6.2dvh, 54px);
+            transition: transform 0.07s ease, background-color 0.12s ease;
+            user-select: none;
+        }
+        .key-btn:active {
+            transform: scale(0.93);
+        }
+        /* iPhone 15 Pro / 16 Pro / 17 動態島與底部 Home 橫條安全區域 */
+        .safe-top {
+            padding-top: max(10px, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(14px, env(safe-area-inset-bottom));
+        }
+        /* 貨幣選單按鈕專屬熱區與防誤觸樣式 */
+        .currency-trigger-btn {
+            min-height: 52px;
+            padding: 8px 12px;
+            cursor: pointer;
+            position: relative;
+            z-index: 20;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .currency-trigger-btn * {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-[#F1F5F9] dark:bg-[#0B0D12] text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <!-- 主容器：行動端 fixed inset-0 100dvh 滿版無黑邊，桌面端置中呈現 -->
+    <div class="fixed inset-0 w-full h-[100dvh] sm:relative sm:inset-auto sm:mx-auto sm:max-w-md sm:h-[calc(100dvh-2rem)] sm:my-4 sm:rounded-3xl bg-white dark:bg-[#0B0D12] sm:border sm:border-slate-200 dark:sm:border-oled-border shadow-2xl flex flex-col justify-between overflow-hidden">
+
+        <!-- 頂部狀態列與功能按鈕 -->
+        <header class="px-4 safe-top pb-2.5 flex items-center justify-between border-b border-slate-100 dark:border-oled-border shrink-0 bg-white dark:bg-[#0B0D12]">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <!-- 專屬純黑「$ + 雙向轉換箭頭」App 徽章 -->
+                <div class="w-9 h-9 rounded-xl bg-[#050507] border border-slate-300/80 dark:border-white/15 flex items-center justify-center shadow-md shrink-0 relative overflow-hidden">
+                    <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <path d="M7.5 11.5A10 10 0 0 1 24.5 9.5" stroke="#34D399" stroke-width="2.1" stroke-linecap="round"/>
+                        <path d="M21.8 6.5L25 9.7L21.3 11.2" stroke="#34D399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M24.5 20.5A10 10 0 0 1 7.5 22.5" stroke="#E2E8F0" stroke-width="2.1" stroke-linecap="round"/>
+                        <path d="M10.2 25.5L7 22.3L10.7 20.8" stroke="#E2E8F0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <text x="16" y="20.2" text-anchor="middle" fill="#FFFFFF" font-family="Inter, -apple-system, sans-serif" font-weight="800" font-size="12.5">$</text>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold tracking-tight leading-tight">Converter</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span id="rateTimestamp" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">載入基準報價...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- 刷新即時行情 -->
+                <button type="button" id="refreshBtn" onclick="fetchAllRates(true)" title="更新法幣與加密貨幣報價" class="p-2 rounded-xl bg-slate-100 dark:bg-oled-card hover:bg-slate-200 dark:hover:bg-oled-elevated border border-transparent dark:border-oled-border text-slate-600 dark:text-slate-300 transition">
+                    <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                </button>
+                <!-- 深邃黑暗/淺色模式切換 -->
+                <button type="button" onclick="toggleTheme()" title="切換深色/淺色模式" class="p-2 rounded-xl bg-slate-100 dark:bg-oled-card hover:bg-slate-200 dark:hover:bg-oled-elevated border border-transparent dark:border-oled-border text-slate-600 dark:text-slate-300 transition">
+                    <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                    </svg>
+                    <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 中央可滾動換算與看板區 -->
+        <main class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 py-2.5 space-y-2.5 bg-white dark:bg-[#050507]">
+
+            <!-- 核心雙向換算卡片 -->
+            <div class="bg-slate-50 dark:bg-oled-card rounded-2xl p-3 border border-slate-200/80 dark:border-oled-border">
+
+                <!-- 來源幣別 (From) -->
+                <div class="flex items-center justify-between gap-3 relative">
+                    <button type="button" id="fromCurrencyBtn" aria-label="選擇來源幣別" class="currency-trigger-btn flex items-center gap-2.5 rounded-xl bg-white dark:bg-oled-elevated border border-slate-200 dark:border-oled-border hover:border-indigo-500 active:scale-[0.98] transition shrink-0">
+                        <span id="fromBadge" class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold bg-slate-100 dark:bg-oled-card">🇯🇵</span>
+                        <div class="text-left">
+                            <div class="flex items-center gap-1">
+                                <span id="fromCode" class="font-bold text-sm">JPY</span>
+                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </div>
+                            <div id="fromName" class="text-[11px] text-slate-500 dark:text-slate-400">日圓</div>
+                        </div>
+                    </button>
+
+                    <div class="flex-1 text-right overflow-hidden min-w-0 relative z-10">
+                        <div id="expressionDisplay" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 min-h-[16px] truncate tabular-nums"></div>
+                        <div class="flex items-center justify-end gap-1">
+                            <span id="fromAmountDisplay" class="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate">1,000</span>
+                            <button type="button" onclick="copyValue('from')" title="複製來源金額" class="p-1.5 text-slate-400 hover:text-indigo-400 transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中央分隔線與互換按鈕 (獨立區塊不遮擋上下貨幣鈕) -->
+                <div class="my-1.5 flex items-center justify-between relative z-10">
+                    <div class="h-px bg-slate-200 dark:bg-oled-border flex-1"></div>
+                    <button type="button" onclick="swapCurrencies()" title="互換幣別" class="mx-2.5 p-2 rounded-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-md shadow-indigo-600/25 transition">
+                        <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+                        </svg>
+                    </button>
+                    <div class="h-px bg-slate-200 dark:bg-oled-border flex-1"></div>
+                </div>
+
+                <!-- 目標幣別 (To) -->
+                <div class="flex items-center justify-between gap-3 relative">
+                    <button type="button" id="toCurrencyBtn" aria-label="選擇目標幣別" class="currency-trigger-btn flex items-center gap-2.5 rounded-xl bg-white dark:bg-oled-elevated border border-slate-200 dark:border-oled-border hover:border-indigo-500 active:scale-[0.98] transition shrink-0">
+                        <span id="toBadge" class="w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold bg-slate-100 dark:bg-oled-card">🇹🇼</span>
+                        <div class="text-left">
+                            <div class="flex items-center gap-1">
+                                <span id="toCode" class="font-bold text-sm">TWD</span>
+                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </div>
+                            <div id="toName" class="text-[11px] text-slate-500 dark:text-slate-400">新台幣</div>
+                        </div>
+                    </button>
+
+                    <div class="flex-1 text-right overflow-hidden min-w-0 relative z-10">
+                        <div id="unitRateInfo" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">1 JPY = 0.2068 TWD</div>
+                        <div class="flex items-center justify-end gap-1">
+                            <span id="toAmountDisplay" class="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums truncate">206.83</span>
+                            <button type="button" onclick="copyValue('to')" title="複製換算金額" class="p-1.5 text-slate-400 hover:text-emerald-400 transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 自訂匯率與快速手續費列 -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-oled-border">
+                    <div class="flex items-center justify-between text-xs gap-1">
+                        <button type="button" onclick="toggleAdvancedPanel()" class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-indigo-400 font-medium transition truncate">
+                            <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                            </svg>
+                            <span class="truncate">自訂匯率 / 費率</span>
+                            <span id="activeCustomRateBadge" style="display:none;" class="px-1.5 py-0.5 text-[10px] rounded-md bg-indigo-500/15 text-indigo-400 font-semibold">鎖定價</span>
+                        </button>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="setFee(0)" id="feeBtn0" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition">0%</button>
+                            <button type="button" onclick="setFee(0.1)" id="feeBtn01" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-oled-elevated text-slate-600 dark:text-slate-300 transition">0.1%</button>
+                            <button type="button" onclick="setFee(1.5)" id="feeBtn15" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-oled-elevated text-slate-600 dark:text-slate-300 transition">1.5%</button>
+                        </div>
+                    </div>
+
+                    <!-- 展開的自訂匯率面板 -->
+                    <div id="advancedPanel" style="display: none;" class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200 dark:border-oled-border space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <input type="checkbox" id="useCustomRate" onchange="toggleCustomRateInput()" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500">
+                                <span>鎖定匯率 (1 <span id="customRateFromLabel">JPY</span> =)</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="customRateInput" step="any" placeholder="輸入匯率" disabled oninput="recalculate()"
+                                    class="w-28 px-2 py-1 text-right text-xs font-semibold tabular-nums rounded-lg bg-white dark:bg-oled-bg border border-slate-300 dark:border-oled-border disabled:opacity-40 focus:outline-none focus:border-indigo-500">
+                                <span id="customRateToLabel" class="text-xs text-slate-400">TWD</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ★ 自選貨幣即時看板 (Watchlist) -->
+            <div class="bg-slate-50 dark:bg-oled-card rounded-2xl p-2.5 border border-slate-200/80 dark:border-oled-border">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <span class="text-amber-400 text-sm leading-none">★</span>
+                        <span>自選貨幣即時看板</span>
+                        <span id="watchlistCountBadge" class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-oled-elevated text-slate-500 dark:text-slate-400 tabular-nums">6</span>
+                    </span>
+                    <button type="button" onclick="openCurrencyModal('watchlist')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline py-0.5 px-1.5">
+                        + 管理自選
+                    </button>
+                </div>
+
+                <div id="watchlistContainer" class="grid grid-cols-2 gap-1.5">
+                    <!-- 由 JavaScript 動態渲染 -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- 內建算式計算機鍵盤 (貼齊螢幕最底緣並適配安全區域，無黑邊) -->
+        <section class="px-3 pt-2 safe-bottom bg-[#F1F5F9] dark:bg-[#0B0D12] border-t border-slate-200 dark:border-oled-border shrink-0">
+            <div class="grid grid-cols-4 gap-1.5">
+                <!-- 第一排: AC, ( ), ÷, ⌫ -->
+                <button type="button" onclick="handleKey('AC')" class="key-btn rounded-2xl font-bold text-sm bg-rose-500/15 text-rose-600 dark:text-rose-400 active:bg-rose-500/25">AC</button>
+                <button type="button" onclick="handleKey('()')" class="key-btn rounded-2xl font-semibold text-base bg-slate-200/80 dark:bg-oled-card text-slate-700 dark:text-slate-200 border border-transparent dark:border-oled-border">( )</button>
+                <button type="button" onclick="handleKey('÷')" class="key-btn rounded-2xl font-semibold text-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">÷</button>
+                <button type="button" onclick="handleKey('BACK')" aria-label="退格" class="key-btn rounded-2xl font-semibold flex items-center justify-center bg-slate-200/80 dark:bg-oled-card text-slate-700 dark:text-slate-200 border border-transparent dark:border-oled-border">
+                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z" />
+                    </svg>
+                </button>
+
+                <!-- 第二排: 7, 8, 9, × -->
+                <button type="button" onclick="handleKey('7')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">7</button>
+                <button type="button" onclick="handleKey('8')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">8</button>
+                <button type="button" onclick="handleKey('9')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">9</button>
+                <button type="button" onclick="handleKey('×')" class="key-btn rounded-2xl font-semibold text-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">×</button>
+
+                <!-- 第三排: 4, 5, 6, − -->
+                <button type="button" onclick="handleKey('4')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">4</button>
+                <button type="button" onclick="handleKey('5')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">5</button>
+                <button type="button" onclick="handleKey('6')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">6</button>
+                <button type="button" onclick="handleKey('-')" class="key-btn rounded-2xl font-semibold text-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">−</button>
+
+                <!-- 第四排: 1, 2, 3, + -->
+                <button type="button" onclick="handleKey('1')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">1</button>
+                <button type="button" onclick="handleKey('2')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">2</button>
+                <button type="button" onclick="handleKey('3')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">3</button>
+                <button type="button" onclick="handleKey('+')" class="key-btn rounded-2xl font-semibold text-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">+</button>
+
+                <!-- 第五排: 00, 0, ., = -->
+                <button type="button" onclick="handleKey('00')" class="key-btn rounded-2xl font-semibold text-base bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">00</button>
+                <button type="button" onclick="handleKey('0')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">0</button>
+                <button type="button" onclick="handleKey('.')" class="key-btn rounded-2xl font-semibold text-lg bg-white dark:bg-oled-card border border-transparent dark:border-oled-border">.</button>
+                <button type="button" onclick="handleKey('=')" class="key-btn rounded-2xl font-bold text-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30">=</button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Toast 提示訊息框 (預設 display:none，絕不阻擋點擊) -->
+    <div id="toastMsg" style="display: none;" class="fixed bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-semibold shadow-lg z-50 pointer-events-none">
+        已複製金額
+    </div>
+
+    <!-- 幣別選擇與自選管理 Modal (關閉時強制 display: none，絕不阻擋畫面點擊) -->
+    <div id="currencyModal" style="display: none;" onclick="if(event.target === this) closeCurrencyModal()" class="fixed inset-0 z-50 bg-black/80 items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-white dark:bg-oled-surface rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-oled-border h-[82dvh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal 標題、搜尋與分類篩選 -->
+            <div class="p-4 pb-3 border-b border-slate-100 dark:border-oled-border space-y-2.5 shrink-0">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 id="modalTitle" class="font-bold text-base">選擇幣別</h2>
+                        <p id="modalSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">點擊幣別套用，點擊右側 ★ 加入或移除自選</p>
+                    </div>
+                    <button type="button" onclick="closeCurrencyModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-oled-card text-slate-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 搜尋框 -->
+                <input type="text" id="currencySearchInput" oninput="renderCurrencyList()" placeholder="搜尋代碼或名稱 (BTC, 以太幣, 日圓, SOL)..."
+                    class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-100 dark:bg-oled-card border border-transparent dark:border-oled-border focus:border-indigo-500 focus:bg-white dark:focus:bg-oled-bg focus:outline-none transition">
+
+                <!-- 分類頁籤 -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="setModalCategory('all')" id="tab-all" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition shrink-0">全部</button>
+                    <button type="button" onclick="setModalCategory('watchlist')" id="tab-watchlist" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-oled-card text-slate-600 dark:text-slate-300 transition shrink-0">★ 自選</button>
+                    <button type="button" onclick="setModalCategory('fiat')" id="tab-fiat" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-oled-card text-slate-600 dark:text-slate-300 transition shrink-0">法幣</button>
+                    <button type="button" onclick="setModalCategory('crypto')" id="tab-crypto" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-oled-card text-slate-600 dark:text-slate-300 transition shrink-0">加密貨幣</button>
+                </div>
+            </div>
+
+            <!-- 幣別清單 -->
+            <div id="modalCurrencyList" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- 由 JavaScript 動態渲染 -->
+            </div>
+
+            <!-- 底部操作列 -->
+            <div class="p-3 safe-bottom border-t border-slate-100 dark:border-oled-border bg-slate-50 dark:bg-oled-card flex items-center justify-between gap-2 shrink-0">
+                <span class="text-xs text-slate-500 dark:text-slate-400">已收藏 <strong id="modalStarCount" class="text-amber-400">6</strong> 種自選貨幣</span>
+                <button type="button" onclick="closeCurrencyModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition">
+                    完成
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 18 種常用法定貨幣 + 12 種主流加密貨幣資料庫 (共 30 種)
+         */
+        const CURRENCIES = [
+            // 法定貨幣 (Fiat)
+            { code: 'TWD', name: '新台幣', type: 'fiat', icon: '🇹🇼', color: '#3b82f6' },
+            { code: 'USD', name: '美元', type: 'fiat', icon: '🇺🇸', color: '#10b981' },
+            { code: 'JPY', name: '日圓', type: 'fiat', icon: '🇯🇵', color: '#ef4444' },
+            { code: 'EUR', name: '歐元', type: 'fiat', icon: '🇪🇺', color: '#6366f1' },
+            { code: 'KRW', name: '韓元', type: 'fiat', icon: '🇰🇷', color: '#ec4899' },
+            { code: 'CNY', name: '人民幣', type: 'fiat', icon: '🇨🇳', color: '#dc2626' },
+            { code: 'HKD', name: '港幣', type: 'fiat', icon: '🇭🇰', color: '#f43f5e' },
+            { code: 'GBP', name: '英鎊', type: 'fiat', icon: '🇬🇧', color: '#8b5cf6' },
+            { code: 'AUD', name: '澳幣', type: 'fiat', icon: '🇦🇺', color: '#0ea5e9' },
+            { code: 'CAD', name: '加幣', type: 'fiat', icon: '🇨🇦', color: '#ef4444' },
+            { code: 'SGD', name: '新加坡幣', type: 'fiat', icon: '🇸🇬', color: '#14b8a6' },
+            { code: 'CHF', name: '瑞士法郎', type: 'fiat', icon: '🇨🇭', color: '#e11d48' },
+            { code: 'THB', name: '泰銖', type: 'fiat', icon: '🇹🇭', color: '#f59e0b' },
+            { code: 'VND', name: '越南盾', type: 'fiat', icon: '🇻🇳', color: '#eab308' },
+            { code: 'MYR', name: '馬來西亞令吉', type: 'fiat', icon: '🇲🇾', color: '#2563eb' },
+            { code: 'PHP', name: '菲律賓披索', type: 'fiat', icon: '🇵🇭', color: '#3b82f6' },
+            { code: 'INR', name: '印度盧比', type: 'fiat', icon: '🇮🇳', color: '#f97316' },
+            { code: 'NZD', name: '紐西蘭幣', type: 'fiat', icon: '🇳🇿', color: '#1d4ed8' },
+
+            // 主流加密貨幣 (Crypto)
+            { code: 'BTC', name: '比特幣', type: 'crypto', cgId: 'bitcoin', symbol: '₿', color: '#F7931A' },
+            { code: 'ETH', name: '以太幣', type: 'crypto', cgId: 'ethereum', symbol: 'Ξ', color: '#627EEA' },
+            { code: 'USDT', name: '泰達幣', type: 'crypto', cgId: 'tether', symbol: '₮', color: '#26A17B' },
+            { code: 'USDC', name: 'USD Coin', type: 'crypto', cgId: 'usd-coin', symbol: '$', color: '#2775CA' },
+            { code: 'SOL', name: 'Solana', type: 'crypto', cgId: 'solana', symbol: '◎', color: '#14F195' },
+            { code: 'BNB', name: '幣安幣', type: 'crypto', cgId: 'binancecoin', symbol: '◈', color: '#F3BA2F' },
+            { code: 'XRP', name: '瑞波幣', type: 'crypto', cgId: 'ripple', symbol: '✕', color: '#94A3B8' },
+            { code: 'DOGE', name: '狗狗幣', type: 'crypto', cgId: 'dogecoin', symbol: 'Ð', color: '#C2A633' },
+            { code: 'ADA', name: 'Cardano', type: 'crypto', cgId: 'cardano', symbol: '₳', color: '#3B82F6' },
+            { code: 'TRX', name: '波場 TRON', type: 'crypto', cgId: 'tron', symbol: '◈', color: '#EF0027' },
+            { code: 'TON', name: 'Toncoin', type: 'crypto', cgId: 'the-open-network', symbol: '💎', color: '#0098EA' },
+            { code: 'SUI', name: 'Sui', type: 'crypto', cgId: 'sui', symbol: '💧', color: '#4DA2FF' }
+        ];
+
+        /**
+         * 統一基準匯率表：1 USD = X 該幣別
+         */
+        const FALLBACK_RATES_PER_USD = {
+            USD: 1.0,
+            TWD: 33.00,
+            JPY: 159.56,
+            EUR: 0.9125,
+            CNY: 7.24,
+            HKD: 7.78,
+            KRW: 1386.6,
+            GBP: 0.783,
+            AUD: 1.538,
+            CAD: 1.39,
+            SGD: 1.34,
+            CHF: 0.88,
+            THB: 34.2,
+            VND: 25280.0,
+            MYR: 4.45,
+            PHP: 58.6,
+            INR: 84.4,
+            NZD: 1.69,
+
+            BTC: 1 / 59213.0,
+            ETH: 1 / 1646.0,
+            USDT: 1 / 1.0,
+            USDC: 1 / 1.0,
+            SOL: 1 / 70.73,
+            BNB: 1 / 541.86,
+            XRP: 1 / 0.945,
+            DOGE: 1 / 0.0568,
+            ADA: 1 / 0.345,
+            TRX: 1 / 0.299,
+            TON: 1 / 2.15,
+            SUI: 1 / 1.48
+        };
+
+        /**
+         * 應用程式狀態
+         */
+        let state = {
+            fromCurrency: 'JPY',
+            toCurrency: 'TWD',
+            expression: '1000',
+            evaluatedValue: 1000,
+            ratesPerUSD: { ...FALLBACK_RATES_PER_USD },
+            isLiveFiat: false,
+            isLiveCrypto: false,
+            feePercent: 0,
+            useCustomRate: false,
+            watchlist: ['TWD', 'USD', 'JPY', 'BTC', 'ETH', 'USDT'],
+            modalMode: 'from',
+            modalCategory: 'all',
+            cachedTimeStr: ''
+        };
+
+        let toastTimer = null;
+
+        /**
+         * 動態生成 180x180 & 512x512 純黑質感「$ + 雙向轉換箭頭」App 圖示與 Manifest
+         */
+        function setupPWAAndHomeScreenIcon() {
+            try {
+                const createIconDataURL = (size) => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // 1. 純黑底色 (#050507) 搭配微弱金屬放射光澤
+                    ctx.fillStyle = '#050507';
+                    ctx.fillRect(0, 0, size, size);
+
+                    const radGrad = ctx.createRadialGradient(
+                        size * 0.5, size * 0.42, size * 0.05,
+                        size * 0.5, size * 0.5, size * 0.65
+                    );
+                    radGrad.addColorStop(0, '#181C26');
+                    radGrad.addColorStop(0.6, '#0A0C10');
+                    radGrad.addColorStop(1, '#050507');
+                    ctx.fillStyle = radGrad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    const cx = size / 2;
+                    const cy = size / 2;
+                    const radius = size * 0.30;
+                    const strokeW = size * 0.046;
+                    const headLen = size * 0.068;
+
+                    ctx.lineWidth = strokeW;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 2. 上方翡翠綠轉換弧線箭頭 (順時針)
+                    const topStart = Math.PI * 1.14;
+                    const topEnd = Math.PI * 1.86;
+                    ctx.strokeStyle = '#34D399';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, topStart, topEnd);
+                    ctx.stroke();
+
+                    const tx = cx + radius * Math.cos(topEnd);
+                    const ty = cy + radius * Math.sin(topEnd);
+                    const topTangent = topEnd + Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(tx - headLen * Math.cos(topTangent - 0.52), ty - headLen * Math.sin(topTangent - 0.52));
+                    ctx.lineTo(tx, ty);
+                    ctx.lineTo(tx - headLen * Math.cos(topTangent + 0.52), ty - headLen * Math.sin(topTangent + 0.52));
+                    ctx.stroke();
+
+                    // 3. 下方銀白轉換弧線箭頭 (順時針)
+                    const botStart = Math.PI * 0.14;
+                    const botEnd = Math.PI * 0.86;
+                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, botStart, botEnd);
+                    ctx.stroke();
+
+                    const bx = cx + radius * Math.cos(botEnd);
+                    const by = cy + radius * Math.sin(botEnd);
+                    const botTangent = botEnd + Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - headLen * Math.cos(botTangent - 0.52), by - headLen * Math.sin(botTangent - 0.52));
+                    ctx.lineTo(bx, by);
+                    ctx.lineTo(bx - headLen * Math.cos(botTangent + 0.52), by - headLen * Math.sin(botTangent + 0.52));
+                    ctx.stroke();
+
+                    // 4. 中央純白立體「$」貨幣符號
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = `800 ${Math.round(size * 0.34)}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('$', cx, cy + size * 0.018);
+
+                    return canvas.toDataURL('image/png');
+                };
+
+                const icon180 = createIconDataURL(180);
+                const icon512 = createIconDataURL(512);
+
+                const appleTouch = document.getElementById('appleTouchIcon');
+                appleTouch.setAttribute('sizes', '180x180');
+                appleTouch.href = icon180;
+                document.getElementById('appFavicon').href = icon512;
+
+                const manifest = {
+                    name: 'Converter',
+                    short_name: 'Converter',
+                    description: 'Converter — 法幣與加密貨幣即時換算與算式計算機',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    background_color: '#050507',
+                    theme_color: '#050507',
+                    icons: [
+                        { src: icon180, sizes: '180x180', type: 'image/png' },
+                        { src: icon512, sizes: '512x512', type: 'image/png' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('appManifest').href = URL.createObjectURL(blob);
+            } catch (e) {
+                console.warn('PWA 圖示初始化略過:', e);
+            }
+        }
+
+        function loadSavedSettings() {
+            try {
+                const saved = localStorage.getItem('converter_app_v3');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.fromCurrency && CURRENCIES.some(c => c.code === parsed.fromCurrency)) {
+                        state.fromCurrency = parsed.fromCurrency;
+                    }
+                    if (parsed.toCurrency && CURRENCIES.some(c => c.code === parsed.toCurrency)) {
+                        state.toCurrency = parsed.toCurrency;
+                    }
+                    if (Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0) {
+                        state.watchlist = parsed.watchlist.filter(code => CURRENCIES.some(c => c.code === code));
+                    }
+                    if (typeof parsed.feePercent === 'number') state.feePercent = parsed.feePercent;
+                    if (parsed.ratesPerUSD && typeof parsed.ratesPerUSD === 'object') {
+                        state.ratesPerUSD = { ...FALLBACK_RATES_PER_USD, ...parsed.ratesPerUSD };
+                    }
+                    if (parsed.cachedTimeStr) {
+                        state.cachedTimeStr = parsed.cachedTimeStr;
+                        document.getElementById('rateTimestamp').textContent = `快取報價 • ${parsed.cachedTimeStr}`;
+                    }
+                }
+                const savedTheme = localStorage.getItem('converter_theme');
+                if (savedTheme === 'light') {
+                    document.documentElement.classList.remove('dark');
+                } else {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem('converter_app_v3', JSON.stringify({
+                    fromCurrency: state.fromCurrency,
+                    toCurrency: state.toCurrency,
+                    watchlist: state.watchlist,
+                    feePercent: state.feePercent,
+                    ratesPerUSD: state.ratesPerUSD,
+                    cachedTimeStr: state.cachedTimeStr
+                }));
+            } catch (e) {}
+        }
+
+        /**
+         * 同步抓取即時法幣匯率與加密貨幣 USD 價格
+         */
+        async function fetchAllRates(manual = false) {
+            const refreshIcon = document.getElementById('refreshIcon');
+            const statusDot = document.getElementById('statusDot');
+            const timestampEl = document.getElementById('rateTimestamp');
+
+            refreshIcon.classList.add('animate-spin');
+
+            const fetchFiat = async () => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6000);
+                const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error('Fiat API error');
+                const data = await res.json();
+                if (data && data.result === 'success' && data.rates) {
+                    CURRENCIES.filter(c => c.type === 'fiat').forEach(c => {
+                        if (data.rates[c.code]) {
+                            state.ratesPerUSD[c.code] = data.rates[c.code];
+                        }
+                    });
+                    state.isLiveFiat = true;
+                }
+            };
+
+            const fetchCrypto = async () => {
+                const cryptoList = CURRENCIES.filter(c => c.type === 'crypto' && c.cgId);
+                const ids = cryptoList.map(c => c.cgId).join(',');
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6000);
+                const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`, {
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error('Crypto API error');
+                const data = await res.json();
+                cryptoList.forEach(c => {
+                    if (data[c.cgId] && typeof data[c.cgId].usd === 'number' && data[c.cgId].usd > 0) {
+                        state.ratesPerUSD[c.code] = 1 / data[c.cgId].usd;
+                    }
+                });
+                state.isLiveCrypto = true;
+            };
+
+            await Promise.allSettled([fetchFiat(), fetchCrypto()]);
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+            if (state.isLiveFiat && state.isLiveCrypto) {
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0';
+                timestampEl.textContent = `即時報價 • ${timeStr}`;
+                state.cachedTimeStr = timeStr;
+                saveSettings();
+</html>
+                if (manual) showToast('已更新最新法幣與加密貨幣行情');
+            } else if (state.isLiveFiat || state.isLiveCrypto) {
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0';
+                timestampEl.textContent = `部分即時 • ${timeStr}`;
+                state.cachedTimeStr = timeStr;
+                saveSettings();
+                if (manual) showToast('已更新部分即時行情');
+            } else {
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0';
+                timestampEl.textContent = state.cachedTimeStr ? `離線快取 • ${state.cachedTimeStr}` : '離線基準報價';
+                if (manual) showToast('目前無網路，已套用基準報價');
+            }
+
+            refreshIcon.classList.remove('animate-spin');
+            recalculate();
+        }
+
+        function getExchangeRate(fromCode, toCode) {
+            if (fromCode === toCode) return 1;
+            const fromPerUSD = state.ratesPerUSD[fromCode] || FALLBACK_RATES_PER_USD[fromCode];
+            const toPerUSD = state.ratesPerUSD[toCode] || FALLBACK_RATES_PER_USD[toCode];
+            return toPerUSD / fromPerUSD;
+        }
+
+        /**
+         * 安全算式求值器 (Shunting-yard 演算法，支援 +, -, ×, ÷, 括號)
+         */
+        function safeEvaluateExpression(expr) {
+            if (!expr || expr.trim() === '') return 0;
+
+            let clean = expr
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/−/g, '-')
+                .replace(/\s+/g, '');
+
+            clean = clean.replace(/[+\-*/.]+$/, '');
+
+            const openCount = (clean.match(/\(/g) || []).length;
+            const closeCount = (clean.match(/\)/g) || []).length;
+            if (openCount > closeCount) {
+                clean += ')'.repeat(openCount - closeCount);
+            }
+
+            if (!clean) return 0;
+            clean = clean.replace(/(^|\()(-)/g, '$10$2');
+
+            const tokens = clean.match(/(\d+\.?\d*|\.\d+|[+\-*/()])/g);
+            if (!tokens) return 0;
+
+            const precedence = { '+': 1, '-': 1, '*': 2, '/': 2 };
+            const outputQueue = [];
+            const operatorStack = [];
+
+            for (let i = 0; i < tokens.length; i++) {
+                const token = tokens[i];
+                if (!isNaN(parseFloat(token))) {
+                    outputQueue.push(parseFloat(token));
+                } else if (token in precedence) {
+                    while (
+                        operatorStack.length > 0 &&
+                        operatorStack[operatorStack.length - 1] in precedence &&
+                        precedence[operatorStack[operatorStack.length - 1]] >= precedence[token]
+                    ) {
+                        outputQueue.push(operatorStack.pop());
+                    }
+                    operatorStack.push(token);
+                } else if (token === '(') {
+                    operatorStack.push(token);
+                } else if (token === ')') {
+                    while (operatorStack.length > 0 && operatorStack[operatorStack.length - 1] !== '(') {
+                        outputQueue.push(operatorStack.pop());
+                    }
+                    operatorStack.pop();
+                }
+            }
+
+            while (operatorStack.length > 0) {
+                const op = operatorStack.pop();
+                if (op !== '(' && op !== ')') outputQueue.push(op);
+            }
+
+            const evalStack = [];
+            for (const item of outputQueue) {
+                if (typeof item === 'number') {
+                    evalStack.push(item);
+                } else {
+                    const b = evalStack.pop() ?? 0;
+                    const a = evalStack.pop() ?? 0;
+                    if (item === '+') evalStack.push(a + b);
+                    else if (item === '-') evalStack.push(a - b);
+                    else if (item === '*') evalStack.push(a * b);
+                    else if (item === '/') evalStack.push(b === 0 ? 0 : a / b);
+                }
+            }
+
+            const result = evalStack[0];
+            return (typeof result === 'number' && isFinite(result)) ? result : 0;
+        }
+
+        /**
+         * 智慧格式化數字 (支援法幣小數與加密貨幣 8 位精度)
+         */
+        function formatNumber(num, currencyCode = 'TWD', isSource = false) {
+            if (!isFinite(num) || num === 0) return '0';
+
+            const info = CURRENCIES.find(c => c.code === currencyCode);
+            const isCrypto = info && info.type === 'crypto';
+            const zeroDecimalFiats = ['JPY', 'KRW', 'VND', 'IDR'];
+
+            if (isSource) {
+                return num.toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: isCrypto ? 8 : 4
+                });
+            }
+
+            if (isCrypto) {
+                if (Math.abs(num) >= 1000) {
+                    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+                } else if (Math.abs(num) >= 1) {
+                    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+                } else {
+                    return num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 8 });
+                }
+            } else {
+                if (zeroDecimalFiats.includes(currencyCode) && Math.abs(num) >= 10) {
+                    return Math.round(num).toLocaleString('en-US');
+                }
+                if (Math.abs(num) < 0.01) {
+                    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+                }
+                return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+
+        function formatUnitRate(rate) {
+            if (!isFinite(rate) || rate === 0) return '0';
+            if (rate >= 100) return rate.toLocaleString('en-US', { maximumFractionDigits: 2 });
+            if (rate >= 1) return rate.toLocaleString('en-US', { maximumFractionDigits: 4 });
+            if (rate >= 0.0001) return rate.toLocaleString('en-US', { maximumFractionDigits: 6 });
+            return rate.toLocaleString('en-US', { maximumFractionDigits: 8 });
+        }
+
+        function renderCurrencyBadge(el, currencyInfo) {
+            if (!currencyInfo) return;
+            if (currencyInfo.type === 'crypto') {
+                el.innerHTML = `<span class="w-full h-full rounded-lg flex items-center justify-center text-white text-xs font-extrabold shadow-xs" style="background-color: ${currencyInfo.color}">${currencyInfo.symbol}</span>`;
+            } else {
+                el.textContent = currencyInfo.icon;
+            }
+        }
+
+        /**
+         * 核心重新計算與畫面更新
+         */
+        function recalculate() {
+            const fromInfo = CURRENCIES.find(c => c.code === state.fromCurrency) || CURRENCIES[2];
+            const toInfo = CURRENCIES.find(c => c.code === state.toCurrency) || CURRENCIES[0];
+
+            renderCurrencyBadge(document.getElementById('fromBadge'), fromInfo);
+            document.getElementById('fromCode').textContent = fromInfo.code;
+            document.getElementById('fromName').textContent = fromInfo.name;
+
+            renderCurrencyBadge(document.getElementById('toBadge'), toInfo);
+            document.getElementById('toCode').textContent = toInfo.code;
+            document.getElementById('toName').textContent = toInfo.name;
+
+            document.getElementById('customRateFromLabel').textContent = fromInfo.code;
+            document.getElementById('customRateToLabel').textContent = toInfo.code;
+
+            // 計算算式數值
+            state.evaluatedValue = safeEvaluateExpression(state.expression);
+            const hasOperator = /[+\-×÷()]/.test(state.expression);
+            document.getElementById('expressionDisplay').textContent = hasOperator ? `${state.expression} =` : '';
+            document.getElementById('fromAmountDisplay').textContent = formatNumber(state.evaluatedValue, fromInfo.code, true);
+
+            // 取得匯率
+            let rate = getExchangeRate(state.fromCurrency, state.toCurrency);
+            const customBadge = document.getElementById('activeCustomRateBadge');
+            if (state.useCustomRate) {
+                const customVal = parseFloat(document.getElementById('customRateInput').value);
+                if (!isNaN(customVal) && customVal > 0) {
+                    rate = customVal;
+                    customBadge.style.display = 'inline-block';
+                } else {
+                    customBadge.style.display = 'none';
+                }
+            } else {
+                customBadge.style.display = 'none';
+            }
+
+            // 套用手續費加成
+            const feeMultiplier = 1 + (state.feePercent / 100);
+            const convertedValue = state.evaluatedValue * rate * feeMultiplier;
+
+            document.getElementById('unitRateInfo').textContent = `1 ${fromInfo.code} = ${formatUnitRate(rate)} ${toInfo.code}`;
+            document.getElementById('toAmountDisplay').textContent = formatNumber(convertedValue, toInfo.code, false);
+
+            updateFeeUI();
+            renderWatchlist();
+        }
+
+        /**
+         * 渲染自選貨幣即時看板 (Watchlist)
+         */
+        function renderWatchlist() {
+            const container = document.getElementById('watchlistContainer');
+            const badge = document.getElementById('watchlistCountBadge');
+            badge.textContent = state.watchlist.length;
+
+            if (state.watchlist.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 py-3 text-center text-xs text-slate-400">
+                        尚未加入自選貨幣，點擊右上角「+ 管理自選」新增
+                    </div>
+                `;
+                return;
+            }
+
+            const feeMultiplier = 1 + (state.feePercent / 100);
+            container.innerHTML = state.watchlist.map(code => {
+                const info = CURRENCIES.find(c => c.code === code);
+                if (!info) return '';
+                const rate = getExchangeRate(state.fromCurrency, code);
+                const val = state.evaluatedValue * rate * feeMultiplier;
+                const isSelected = code === state.toCurrency;
+
+                const iconHtml = info.type === 'crypto'
+                    ? `<span class="w-6 h-6 rounded-md flex items-center justify-center text-white text-[11px] font-bold shrink-0" style="background-color: ${info.color}">${info.symbol}</span>`
+                    : `<span class="text-base leading-none shrink-0">${info.icon}</span>`;
+
+                return `
+                    <button type="button" onclick="selectTargetFromWatchlist('${code}')"
+                        class="flex items-center justify-between p-2 rounded-xl border text-left transition ${isSelected
+                            ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-500/60'
+                            : 'bg-white dark:bg-oled-elevated border-slate-200/80 dark:border-oled-border hover:border-indigo-400'}">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            ${iconHtml}
+                            <div class="truncate">
+                                <div class="text-xs font-bold leading-tight">${info.code}</div>
+                                <div class="text-[10px] text-slate-400 truncate">${info.name}</div>
+                            </div>
+                        </div>
+                        <div class="text-right pl-1 min-w-0">
+                            <div class="text-xs font-bold tabular-nums truncate ${isSelected ? 'text-indigo-600 dark:text-indigo-300' : ''}">
+                                ${formatNumber(val, code, false)}
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectTargetFromWatchlist(code) {
+            if (code === state.fromCurrency) {
+                swapCurrencies();
+            } else {
+                state.toCurrency = code;
+                saveSettings();
+                recalculate();
+            }
+        }
+
+        /**
+         * 計算機按鍵邏輯
+         */
+        function handleKey(key) {
+            let expr = state.expression;
+
+            if (key === 'AC') {
+                state.expression = '0';
+            } else if (key === 'BACK') {
+                expr = expr.slice(0, -1);
+                state.expression = expr === '' ? '0' : expr;
+            } else if (key === '=') {
+                const res = safeEvaluateExpression(expr);
+                state.expression = String(Number(res.toFixed(8)));
+            } else if (key === '()') {
+                const openCount = (expr.match(/\(/g) || []).length;
+                const closeCount = (expr.match(/\)/g) || []).length;
+                const lastChar = expr.slice(-1);
+                if (expr === '0') {
+                    state.expression = '(';
+                } else if (openCount > closeCount && /[\d)]/.test(lastChar)) {
+                    state.expression += ')';
+                } else if (/[\d)]/.test(lastChar)) {
+                    state.expression += '×(';
+                } else {
+                    state.expression += '(';
+                }
+            } else if (['+', '-', '×', '÷'].includes(key)) {
+                const lastChar = expr.slice(-1);
+                if (['+', '-', '×', '÷'].includes(lastChar)) {
+                    state.expression = expr.slice(0, -1) + key;
+                } else if (lastChar !== '(') {
+                    state.expression += key;
+                }
+            } else if (key === '.') {
+                const parts = expr.split(/[+\-×÷()]/);
+                const currentNum = parts[parts.length - 1];
+                if (!currentNum.includes('.')) {
+                    state.expression += currentNum === '' ? '0.' : '.';
+                }
+            } else if (key === '00') {
+                if (expr !== '0') {
+                    const lastChar = expr.slice(-1);
+                    if (/[0-9.]/.test(lastChar)) {
+                        state.expression += '00';
+                    } else {
+                        state.expression += '0';
+                    }
+                }
+            } else {
+                if (expr === '0') {
+                    state.expression = key;
+                } else {
+                    state.expression += key;
+                }
+            }
+
+            recalculate();
+        }
+
+        function swapCurrencies() {
+            const temp = state.fromCurrency;
+            state.fromCurrency = state.toCurrency;
+            state.toCurrency = temp;
+
+            if (state.useCustomRate) {
+                const customInput = document.getElementById('customRateInput');
+                const val = parseFloat(customInput.value);
+                if (!isNaN(val) && val > 0) {
+                    customInput.value = (1 / val).toFixed(6);
+                }
+            }
+
+            saveSettings();
+            recalculate();
+        }
+
+        function setFee(percent) {
+            state.feePercent = Math.max(0, Math.min(20, percent));
+            saveSettings();
+            recalculate();
+        }
+
+        function updateFeeUI() {
+            const presets = [
+                { id: 'feeBtn0', val: 0 },
+                { id: 'feeBtn01', val: 0.1 },
+                { id: 'feeBtn15', val: 1.5 }
+            ];
+            presets.forEach(p => {
+                const btn = document.getElementById(p.id);
+                if (Math.abs(state.feePercent - p.val) < 0.001) {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-oled-elevated text-slate-600 dark:text-slate-300 transition';
+                }
+            });
+        }
+
+        function toggleAdvancedPanel() {
+            const panel = document.getElementById('advancedPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleCustomRateInput() {
+            const checked = document.getElementById('useCustomRate').checked;
+            const input = document.getElementById('customRateInput');
+            state.useCustomRate = checked;
+            input.disabled = !checked;
+            if (checked && !input.value) {
+                const currentRate = getExchangeRate(state.fromCurrency, state.toCurrency);
+                input.value = Number(currentRate.toFixed(6));
+            }
+            recalculate();
+        }
+
+        /**
+         * 為來源與目標幣別選擇鈕綁定多重觸發監聽 (click + pointerup 防重複觸發)
+         */
+        function bindCurrencySelectorButtons() {
+            let lastTriggerTime = 0;
+
+            const attachTrigger = (btnId, mode) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+
+                const triggerModal = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const now = Date.now();
+                    if (now - lastTriggerTime < 250) return;
+                    lastTriggerTime = now;
+                    openCurrencyModal(mode);
+                };
+
+                btn.addEventListener('click', triggerModal);
+                btn.addEventListener('pointerup', (e) => {
+                    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+                        triggerModal(e);
+                    }
+                });
+            };
+
+            attachTrigger('fromCurrencyBtn', 'from');
+            attachTrigger('toCurrencyBtn', 'to');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWAAndHomeScreenIcon();
+            bindCurrencySelectorButtons();
+            loadSavedSettings();
+            recalculate();
+            fetchAllRates(false);
+        });
+    </script>
+</body>
